@@ -49,7 +49,6 @@ class ReviewSeeder extends Seeder
             $reviewCount = $countsPerBook[$index];
 
             for ($i = 0; $i < $reviewCount; $i++) {
-                // 同じ書籍に対して異なるユーザーが投稿するよう順番に割り当て
                 $userId = $userIds[($userOffset + $i) % count($userIds)];
                 $rating = rand(3, 5);
                 $commentList = $commentsByRating[$rating];
