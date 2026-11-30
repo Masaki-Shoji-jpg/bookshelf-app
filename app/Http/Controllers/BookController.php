@@ -103,7 +103,7 @@ class BookController extends Controller
 
     public function ranking(){
         $rankedBooks = Book::withAvg('reviews', 'rating')->withCount('reviews')
-                ->orderByDesc('reviews_avg_rating')->get();
+                ->orderByDesc('reviews_avg_rating')->paginate(10);
 
         return view('ranking.index',compact('rankedBooks'));
     }
