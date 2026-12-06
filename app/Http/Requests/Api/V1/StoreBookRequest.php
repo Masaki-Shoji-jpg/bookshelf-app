@@ -27,7 +27,7 @@ class StoreBookRequest extends FormRequest
             'isbn'           => ['required', 'string', 'size:13', 'unique:books,isbn'],
             'image_url'      => ['nullable', 'url'],
             'published_date' => ['required', 'date_format:Y-m-d'],
-            'description'    => ['nullable', 'string', 'max:255'],
+            'description'    => ['nullable', 'string'],
         ];
     }
 

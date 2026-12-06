@@ -17,7 +17,7 @@ class ReviewController extends Controller
         $validated['book_id'] = $id;
         Review::create($validated);
 
-        return redirect()->route('books.show',$id);
+        return redirect()->route('books.show',$id)->with('success', 'レビューを登録しました。');
     }
 
     /**
@@ -35,12 +35,17 @@ class ReviewController extends Controller
     public function update(ReviewRequest $request,$id)
     {
         $review = Review::findOrFail($id);
+
+        if ($review->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         $id = $review->book->id;
 
         $validated = $request->validated();
         $review->update($validated);
 
-        return redirect()->route('books.show', $id);
+        return redirect()->route('books.show', $id)->with('success', 'レビューを更新しました。');
     }
 
     /**
@@ -49,10 +54,15 @@ class ReviewController extends Controller
     public function destroy($id)
     {
         $review = Review::findOrFail($id);
+
+        if ($review->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         $id = $review->book->id ;
 
         $review->delete();
-        return redirect()->route('books.show',$id);
+        return redirect()->route('books.show',$id)->with('success', 'レビューを削除しました。');
     }
 
     public function toggle(Review $review): RedirectResponse

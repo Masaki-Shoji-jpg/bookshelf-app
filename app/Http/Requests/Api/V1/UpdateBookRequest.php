@@ -57,7 +57,7 @@ class UpdateBookRequest extends FormRequest
             'string'      => ':attributeは文字列で入力してください。',
             'max'         => ':attributeは:max文字以内で入力してください。',
             'size'        => ':attributeは:size桁で入力してください。',
-            'unique'      => 'この:attributeはすでに登録されています。',
+            'unique'      => 'その:attributeは登録されています。',
             'url'         => ':attributeは有効なURL形式で入力してください。',
             'date_format' => ':attributeはYYYY-MM-DD形式で入力してください。',
         ];

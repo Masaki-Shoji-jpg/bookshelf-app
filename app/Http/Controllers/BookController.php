@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 use App\Http\Requests\BookRequest;
 use App\Models\User;
@@ -16,10 +18,47 @@ class BookController extends Controller
      *
      * @return View
      */
-    public function index(): View
+    public function index(Request $request): View
     {
-        $books = Book::withAvg('reviews', 'rating')->paginate(10);
-        return view('books.index',compact('books'));
+        $query = Book::withAvg('reviews', 'rating');
+
+
+        if ($request->filled('keyword')) {
+            $keyword = $request->input('keyword');
+            $query->where(function ($q) use ($keyword) {
+                $q->where('title', 'like', "%{$keyword}%")
+                  ->orWhere('author', 'like', "%{$keyword}%");
+            });
+        }
+
+        if ($request->filled('genre')) {
+            $query->where('genre', $request->input('genre'));
+        }
+
+        $sort = $request->input('sort', 'latest');
+        switch ($sort) {
+            case 'oldest':
+                $query->orderBy('created_at', 'asc');
+                break;
+            case 'title':
+                $query->orderBy('title', 'asc');
+                break;
+            case 'rating':
+                $query->orderByRaw('reviews_avg_rating IS NULL ASC')
+                      ->orderBy('reviews_avg_rating', 'desc')
+                      ->orderBy('created_at', 'desc');
+                break;
+
+            case 'latest':
+            default:
+                $query->orderBy('created_at', 'desc');
+                break;
+        }
+
+        $books = $query->paginate(10)->withQueryString();
+
+        $genres = Genre::all();
+        return view('books.index', compact('books','genres'));
     }
 
     /**
@@ -33,6 +72,90 @@ class BookController extends Controller
         return view('books.create',compact('genres'));
     }
 
+    public function isbn(string $isbn): JsonResponse
+    {
+        $cleanIsbn = preg_replace('/[^0-9]/', '', $isbn);
+        if (strlen($cleanIsbn) !== 13) {
+            return response()->json(['error' => 'ISBNは13桁で入力してください。'], 422);
+        }
+        $googleUrl = 'https://' . 'www.googleapis.com' . '/books/v1/volumes';
+        $response = Http::withoutVerifying()->get($googleUrl, [
+            'q' => 'isbn:' . $cleanIsbn,
+        ]);
+
+        if ($response->successful() && !empty($response->json()['items'])) {
+            $info = $response->json()['items'][0]['volumeInfo'] ?? [];
+            $imageUrl = $info['imageLinks']['thumbnail'] ?? '';
+            if ($imageUrl) {
+                $imageUrl = preg_replace('/^http:/', 'https:', $imageUrl);
+            }
+
+            return response()->json([
+                'title'          => $info['title'] ?? '',
+                'author'         => isset($info['authors']) ? implode(', ', $info['authors']) : '',
+                'description'    => $info['description'] ?? '',
+                'image_url'      => $imageUrl,
+                'published_date' => $info['publishedDate'] ?? '',
+            ]);
+        }
+        $openBdUrl = 'https://' . 'api.openbd.jp' . '/v1/get';
+        $openBdRes = Http::withoutVerifying()->get($openBdUrl, [
+            'isbn' => $cleanIsbn,
+        ]);
+
+        if ($openBdRes->successful() && !empty($openBdRes->json()[0])) {
+            $summary = $openBdRes->json()[0]['summary'] ?? [];
+            $onix    = $openBdRes->json()[0]['onix'] ?? [];
+
+            $description = '';
+            $textContents = $onix['CollateralDetail']['TextContent'] ?? [];
+            foreach ($textContents as $tc) {
+                if (!empty($tc['Text'])) {
+                    $description = $tc['Text'];
+                    break;
+                }
+            }
+            $pubDate = $summary['pubdate'] ?? '';
+            if (preg_match('/^(\d{4})(\d{2})(\d{2})$/', $pubDate, $m)) {
+                $pubDate = "{$m[1]}-{$m[2]}-{$m[3]}";
+            } elseif (preg_match('/^(\d{4})(\d{2})$/', $pubDate, $m)) {
+                $pubDate = "{$m[1]}-{$m[2]}-01";
+            } elseif (preg_match('/^(\d{4})$/', $pubDate, $m)) {
+                $pubDate = "{$m[1]}-01-01";
+            }
+
+            $rawAuthor = $summary['author'] ?? '';
+            $author = '';
+            if ($rawAuthor !== '') {
+                $authorsList = preg_split('/\s+/', trim($rawAuthor));
+                $formattedAuthors = array_map(function ($item) {
+                    $parts = explode(',', $item);
+
+                    $nameParts = array_filter($parts, function ($part) {
+                        return !preg_match('/^[0-9\-]+$/', trim($part));
+                    });
+                    return implode(' ', $nameParts);
+                }, $authorsList);
+
+                $author = implode(', ', $formattedAuthors);
+            }
+
+            return response()->json([
+                'title'          => $summary['title'] ?? '',
+                'author'         => $author,
+                'description'    => $description,
+                'image_url'      => $summary['cover'] ?? '',
+                'published_date' => $pubDate,
+            ]);
+        }
+
+        return response()->json([
+            'error' => '該当する書籍が見つかりませんでした。手動で入力してください。',
+        ], 404);
+    }
+
+
+
     /**
      * Store a newly created resource in storage.
      */
@@ -42,13 +165,15 @@ class BookController extends Controller
         $validated['user_id'] = auth()->id();
         Book::create($validated);
 
-        return redirect()->route('books.index');
+        return redirect()->route('books.index')->with('success', '書籍情報を登録しました。');
     }
+
+
 
     /**
      * 本の詳細画面を表示する
      *
-     * @param  $id
+     * @param $id
      * @return View
      */
     public function show($id): View
@@ -78,13 +203,17 @@ class BookController extends Controller
     {
         $book = Book::findOrFail($id);
 
+        if ($book->user_id !== auth()->id()) {
+            abort(403);
+        }
+
         Gate::authorize('update', $book);
 
         $validated = $request->validated();
         $book->update($validated);
         $book->genres()->sync($validated['genres']);
 
-        return redirect()->route('books.show', $book);
+        return redirect()->route('books.show', $book)->with('success', '書籍情報を更新しました。');
     }
 
     /**
@@ -98,7 +227,7 @@ class BookController extends Controller
             abort(403);
         }
         $book->delete();
-        return redirect()->route('books.index');
+        return redirect()->route('books.index')->with('success', '書籍情報を削除しました。');
     }
 
     public function ranking(){
@@ -106,5 +235,9 @@ class BookController extends Controller
                 ->orderByDesc('reviews_avg_rating')->paginate(10);
 
         return view('ranking.index',compact('rankedBooks'));
+    }
+
+    public function report(){
+        return view('reports.index');
     }
 }
