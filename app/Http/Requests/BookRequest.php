@@ -23,10 +23,11 @@ class BookRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => 'required',
-            'author' => 'required|max:50',
+            'title' => 'required|max:255
+            |string',
+            'author' => 'required|max:255|string',
             'genres' => 'required|array',
-            'published_date' => 'required|date_format:Y-m-d',
+            'published_date' => 'nullable|date_format:Y-m-d',
             'isbn' => [
                 'required','digits:13',
                 Rule::unique('books', 'isbn')->ignore($this->route('book') ?? $this->route('id')),
@@ -37,19 +38,19 @@ class BookRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'title.required' => 'タイトルを入力してください',
+            'title.required' => 'タイトルは必須です。',
 
-            'author.required' => '著者名を入力してください',
-            'author.max' => '著者名は50文字以内で入力してください',
+            'author.required' => '著者名は必須です。',
+            'author.max' => '著者名は255文字以内で入力してください',
 
-            'isbn.required' => 'ISBNコードを入力してください',
-            'isbn.unique' => 'このISBNコードはすでに登録されています',
-            'isbn.digits' => 'ISBNコードは13桁の数字で入力してください',
+            'isbn.required' => 'ISBNは必須です。',
+            'isbn.unique' => 'このISBNは登録されています。',
+            'isbn.digits' => 'ISBNは13桁で入力してください。',
 
-            'genres.required' => 'ジャンルを1つ以上選択してください',
+            'genres.required' => 'ジャンルを1つ以上選択してください。',
 
-            'published_date.required'    => '出版日を入力してください。',
-            'published_date.date_format' => '出版日は「Y-M-D」の形式で入力してください'
+            'published_date.required'    => '出版日は必須です。',
+            'published_date.date_format' => '出版日は有効な日付形式を入力してください。'
         ];
     }
 }

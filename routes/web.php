@@ -6,6 +6,8 @@ use App\Http\Controllers\BookController;
 use App\Http\Controllers\GenreController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ReadingPlanController;
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -16,10 +18,11 @@ use App\Http\Controllers\FavoriteController;
 | be assigned to the "web" middleware group. Make something great!
 |
 */
-Route::middleware(['auth'])->group(function () {
-Route::resource('books', BookController::class);
 
-Route::get('/ranking', [BookController::class, 'ranking'])->name('ranking.index');
+Route::middleware(['auth'])->group(function () {
+    Route::get('/books/isbn/{isbn}', [BookController::class, 'isbn'])->name('books.isbn');
+    Route::resource('books', BookController::class)->except(['index', 'show']);
+    Route::get('/reports', [BookController::class, 'report'])->name('reports.index');
 
 Route::resource('genres', GenreController::class);
 
@@ -32,7 +35,14 @@ Route::post('/reviews/{review}/like', [ReviewController::class, 'toggle'])->name
 
 Route::get('/fovorites', [FavoriteController::class, 'index'])->name('favorites.index');
 Route::post('/books/{book}/favorite', [FavoriteController::class, 'toggle'])->name('favorites.toggle');
+
+Route::resource('reading-plans', ReadingPlanController::class)->except(['show']);
+Route::post('/reading-plans/{plan}/complete', [ReadingPlanController::class,'complete']);
+
+Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
 });
+Route::resource('books', BookController::class)->only(['index', 'show']);
+Route::get('/ranking', [BookController::class, 'ranking'])->name('ranking.index');
 
 
 Route::get('/', function () {return view('welcome');});

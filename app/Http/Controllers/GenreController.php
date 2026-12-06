@@ -37,7 +37,7 @@ class GenreController extends Controller
     {
         $validated = $request->validated();
         Genre::create($validated);
-        return redirect()->route('genres.index');
+        return redirect()->route('genres.show')->with('success', 'ジャンルを登録しました。');
     }
 
     /**
@@ -72,7 +72,7 @@ class GenreController extends Controller
         $validated = $request->validated();
         $genre->update($validated);
 
-        return redirect()->route('genres.show', $genre);
+        return redirect()->route('genres.show', $genre)->with('success', 'ジャンルを編集しました。');
     }
 
     /**
@@ -83,6 +83,6 @@ class GenreController extends Controller
         $genre = Genre::findOrFail($id);
 
         $genre->delete();
-        return redirect()->route('genres.index');
+        return redirect()->route('genres.index')->with('success', 'ジャンルを削除しました。');
     }
 }
