@@ -45,6 +45,8 @@ class BookController extends Controller
      */
     public function show(Book $book)
     {
+        $book->load('reviews');
+        
         return response()->json($book, 200);
     }
 

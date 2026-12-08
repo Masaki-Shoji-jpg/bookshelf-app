@@ -22,7 +22,7 @@ class ReviewRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'comment' => 'required|string|max:1000',
+            'comment' => 'required|string|max:255',
             'rating' => 'required|integer|min:1|max:5',
         ];
     }
@@ -30,10 +30,10 @@ class ReviewRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'comment.required' => '感想を入力してください',
-            'comment.max' => '感想は1000文字以内で入力してください',
+            'comment.required' => 'レビューは必須です。',
+            'comment.max' => 'レビューは255文字以内で入力してください。',
 
-            'rating.required'  => '評価を選択してください',
+            'rating.required' => '評価を選択してください。',
         ];
     }
 }

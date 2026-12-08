@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\GenreController;
 use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReadingPlanController;
@@ -22,7 +23,7 @@ use App\Http\Controllers\ReadingPlanController;
 Route::middleware(['auth'])->group(function () {
     Route::get('/books/isbn/{isbn}', [BookController::class, 'isbn'])->name('books.isbn');
     Route::resource('books', BookController::class)->except(['index', 'show']);
-    Route::get('/reports', [BookController::class, 'report'])->name('reports.index');
+    Route::get('/reports', [ReportController::class, 'report'])->name('reports.index');
 
 Route::resource('genres', GenreController::class);
 
@@ -37,9 +38,10 @@ Route::get('/fovorites', [FavoriteController::class, 'index'])->name('favorites.
 Route::post('/books/{book}/favorite', [FavoriteController::class, 'toggle'])->name('favorites.toggle');
 
 Route::resource('reading-plans', ReadingPlanController::class)->except(['show']);
-Route::post('/reading-plans/{plan}/complete', [ReadingPlanController::class,'complete']);
+Route::post('/reading-plans/{plan}/complete', [ReadingPlanController::class,'complete'])->name('reading-plans.complete');
 
 Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+Route::post('/notifications/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');
 });
 Route::resource('books', BookController::class)->only(['index', 'show']);
 Route::get('/ranking', [BookController::class, 'ranking'])->name('ranking.index');
