@@ -12,6 +12,11 @@ class Book extends Model
 {
     use HasFactory;
 
+    protected $hidden = [
+        'created_at',
+        'updated_at',
+    ];
+
     protected $fillable = [
         'user_id',
         'title',
@@ -44,5 +49,10 @@ class Book extends Model
     public function favorites(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'favorites')->withTimestamps();
+    }
+
+    public function readingPlans()
+    {
+        return $this->hasMany(ReadingPlan::class);
     }
 }

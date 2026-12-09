@@ -37,7 +37,7 @@ class GenreController extends Controller
     {
         $validated = $request->validated();
         Genre::create($validated);
-        return redirect()->route('genres.show')->with('success', 'ジャンルを登録しました。');
+        return redirect()->route('genres.show')->with('success', 'ジャンルを作成しました。');
     }
 
     /**

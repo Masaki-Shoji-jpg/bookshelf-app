@@ -32,13 +32,17 @@ class BookController extends Controller
         }
 
         if ($request->filled('genre')) {
-            $query->where('genre', $request->input('genre'));
+            $genreId = $request->input('genre');
+            $query->whereHas('genres', function ($q) use ($genreId) {
+                $q->where('genres.id', $genreId);
+            });
         }
 
-        $sort = $request->input('sort', 'latest');
+        $sort = $request->input('sort', 'newest');
         switch ($sort) {
             case 'oldest':
-                $query->orderBy('created_at', 'asc');
+                $query->orderBy('created_at', 'asc')
+                      ->orderBy('id', 'asc');
                 break;
             case 'title':
                 $query->orderBy('title', 'asc');
@@ -46,17 +50,16 @@ class BookController extends Controller
             case 'rating':
                 $query->orderByRaw('reviews_avg_rating IS NULL ASC')
                       ->orderBy('reviews_avg_rating', 'desc')
-                      ->orderBy('created_at', 'desc');
+                      ->orderBy('created_at', 'desc')
+                      ->orderBy('id', 'desc');
                 break;
-
-            case 'latest':
+            case 'newest':
             default:
-                $query->orderBy('created_at', 'desc');
-                break;
+                $query->orderBy('created_at', 'desc')
+                      ->orderBy('id', 'desc');
+            break;
         }
-
         $books = $query->paginate(10)->withQueryString();
-
         $genres = Genre::all();
         return view('books.index', compact('books','genres'));
     }
@@ -141,20 +144,18 @@ class BookController extends Controller
             }
 
             return response()->json([
-                'title'          => $summary['title'] ?? '',
-                'author'         => $author,
-                'description'    => $description,
-                'image_url'      => $summary['cover'] ?? '',
+                'title' => $summary['title'] ?? '',
+                'author' => $author,
+                'description' => $description,
+                'image_url' => $summary['cover'] ?? '',
                 'published_date' => $pubDate,
             ]);
         }
 
         return response()->json([
-            'error' => '該当する書籍が見つかりませんでした。手動で入力してください。',
+            'error' => '該当する書籍情報が見つかりませんでした。',
         ], 404);
     }
-
-
 
     /**
      * Store a newly created resource in storage.
@@ -237,7 +238,5 @@ class BookController extends Controller
         return view('ranking.index',compact('rankedBooks'));
     }
 
-    public function report(){
-        return view('reports.index');
-    }
+    
 }

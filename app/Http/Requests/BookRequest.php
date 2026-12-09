@@ -23,10 +23,11 @@ class BookRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'title' => 'required|max:255
-            |string',
+            'title' => 'required|max:255|string',
             'author' => 'required|max:255|string',
             'genres' => 'required|array',
+            'image_url' =>'nullable|url',
+            'description' =>'nullable|string',
             'published_date' => 'nullable|date_format:Y-m-d',
             'isbn' => [
                 'required','digits:13',
@@ -39,13 +40,16 @@ class BookRequest extends FormRequest
     {
         return [
             'title.required' => 'タイトルは必須です。',
+            'author.max' => 'タイトルは255文字以内で入力してください。',
 
             'author.required' => '著者名は必須です。',
-            'author.max' => '著者名は255文字以内で入力してください',
+            'author.max' => '著者名は255文字以内で入力してください。',
 
             'isbn.required' => 'ISBNは必須です。',
-            'isbn.unique' => 'このISBNは登録されています。',
+            'isbn.unique' => 'そのISBNは登録されています。',
             'isbn.digits' => 'ISBNは13桁で入力してください。',
+
+            'image_url.url'         => '画像URLは有効なURL形式で入力してください。',
 
             'genres.required' => 'ジャンルを1つ以上選択してください。',
 
