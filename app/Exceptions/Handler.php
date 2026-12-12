@@ -38,7 +38,7 @@ class Handler extends ExceptionHandler
         $this->renderable(function (AccessDeniedHttpException $e, Request $request) {
             if ($request->is('api/*')) {
                 return response()->json([
-                    'error' => 'この操作を実行する権限がありません。',
+                    'message' => 'この操作を実行する権限がありません。',
                 ], 403);
             }
         });
@@ -46,7 +46,7 @@ class Handler extends ExceptionHandler
         $this->renderable(function (NotFoundHttpException $e, Request $request) {
             if ($request->is('api/*')) {
                 return response()->json([
-                    'error' => '書籍情報が見つかりませんでした。',
+                    'message' => '書籍情報が見つかりませんでした。',
                 ], 404);
             }
         });
