@@ -8,6 +8,9 @@ use App\Http\Requests\Api\V1\IndexBookRequest;
 use App\Http\Requests\Api\V1\StoreBookRequest;
 use App\Http\Requests\Api\V1\UpdateBookRequest;
 use App\Models\Book;
+use App\Http\Resources\BookIndexResource;
+use App\Http\Resources\BookShowResource;
+use Illuminate\Support\Facades\Gate;
 class BookController extends Controller
 {
     /**
@@ -17,49 +20,51 @@ class BookController extends Controller
     {
         $validated = $request->validated();
 
-        $books = Book::query()->orderByDesc('created_at')->paginate(
+        $books = Book::query()->with('genres:id,name')->withCount('reviews')
+        ->withAvg('reviews', 'rating')->orderByDesc('created_at')
+        ->paginate(
             perPage: $validated['per_page'],
             page: $validated['page']
         );
 
-        return response()->json($books, 200);
+        return BookIndexResource::collection($books);
     }
 
     /**
      * Store a newly created resource in storage.
      */
     public function store(StoreBookRequest $request)
-    {
-        $validated = $request->validated();
+{
+    $book = Book::create([
+        ...$request->validated(),
+        'user_id' => $request->user()->id,
+    ]);
 
-        $book = Book::create([
-            ...$validated,
-            'user_id' => 1,
-        ]);
-
-        return response()->json($book, 201);
-    }
+    return new BookShowResource($book);
+}
 
     /**
      * Display the specified resource.
      */
     public function show(Book $book)
     {
-        $book->load('reviews');
-        
-        return response()->json($book, 200);
+        $book->load([
+            'genres:id,name',
+            'reviews.user:id,name',
+        ]);
+
+        return new BookShowResource($book);
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateBookRequest $request,Book $book)
-    {
-        $validated = $request->validated();
+    public function update(UpdateBookRequest $request, Book $book)
+{
+        Gate::authorize('update', $book);
+        $book->update($request->validated());
 
-        $book->update($validated);
-
-        return response()->json($book, 200);
+        return new BookShowResource($book);
     }
 
     /**
@@ -67,6 +72,7 @@ class BookController extends Controller
      */
     public function destroy(Book $book)
     {
+        Gate::authorize('update', $book);
         $book->delete();
 
         return response()->json(null, 204);

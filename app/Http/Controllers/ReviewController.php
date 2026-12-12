@@ -17,7 +17,7 @@ class ReviewController extends Controller
         $validated['book_id'] = $id;
         Review::create($validated);
 
-        return redirect()->route('books.show',$id)->with('success', 'レビューを登録しました。');
+        return redirect()->route('books.show',$id)->with('success', 'レビューを投稿しました。');
     }
 
     /**

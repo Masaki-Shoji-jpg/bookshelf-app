@@ -72,7 +72,7 @@ class GenreController extends Controller
         $validated = $request->validated();
         $genre->update($validated);
 
-        return redirect()->route('genres.show', $genre)->with('success', 'ジャンルを編集しました。');
+        return redirect()->route('genres.index', $genre)->with('success', 'ジャンルを編集しました。');
     }
 
     /**
