@@ -14,9 +14,10 @@ use App\Models\Genre;
 class BookController extends Controller
 {
     /**
-     * 本の一覧画面を表示する
+     * 書籍の一覧を検索・絞り込み・並び替え条件付きで取得し、一覧画面を表示する
      *
-     * @return View
+     * @param  Request  $request 検索キーワード、ジャンルID、並び順などのリクエスト情報
+     * @return View 書籍一覧とジャンルを含むビュー
      */
     public function index(Request $request): View
     {
@@ -65,9 +66,9 @@ class BookController extends Controller
     }
 
     /**
-     * 本の編集画面を表示する
+     * 書籍の新規登録画面を表示する
      *
-     * @return View
+     * @return View ジャンル一覧を含む書籍新規登録ビュー
      */
     public function create(): View
     {
@@ -75,6 +76,12 @@ class BookController extends Controller
         return view('books.create',compact('genres'));
     }
 
+    /**
+     * ISBNコードをもとに外部APIから書籍情報を取得する
+     *
+     * @param string $isbn 検索対象のISBNコード（13桁）
+     * @return JsonResponse 取得した書籍情報（タイトル、著者、概要、表紙画像URL、出版日）またはエラーメッセージのJSONレスポンス
+     */
     public function isbn(string $isbn): JsonResponse
     {
         $cleanIsbn = preg_replace('/[^0-9]/', '', $isbn);
@@ -153,12 +160,15 @@ class BookController extends Controller
         }
 
         return response()->json([
-            'error' => '該当する書籍情報が見つかりませんでした。',
+            'error' => '書籍が見つかりませんでした。',
         ], 404);
     }
 
     /**
-     * Store a newly created resource in storage.
+     * 入力された書籍情報を新規登録し、一覧画面へリダイレクトする
+     *
+     * @param  BookRequest $request  バリデーション済みの書籍登録リクエスト
+     * @return RedirectResponse 登録完了メッセージ付きの書籍一覧画面へのリダイレクトレスポンス
      */
     public function store(BookRequest $request)
     {
@@ -172,12 +182,12 @@ class BookController extends Controller
 
 
     /**
-     * 本の詳細画面を表示する
+     * 指定された書籍の詳細情報とレビュー一覧を取得し、詳細画面を表示する
      *
-     * @param $id
-     * @return View
+     * @param int $id 書籍ID
+     * @return View 書籍情報とレビュー一覧を含む詳細ビュー
      */
-    public function show($id): View
+    public function show(int $id): View
     {
         $book = Book::findOrFail($id);
         $reviews = $book->reviews()->with('user')->latest()->get();
@@ -185,9 +195,9 @@ class BookController extends Controller
     }
 
     /**
-     * 本の編集画面を表示する
+     * 指定された書籍の編集画面を表示する
      *
-     * @param  $id
+     * @param  $id 書籍ID
      * @return View
      */
     public function edit($id)
@@ -238,5 +248,5 @@ class BookController extends Controller
         return view('ranking.index',compact('rankedBooks'));
     }
 
-    
+
 }
