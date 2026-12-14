@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use App\Http\Requests\ReviewRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -26,6 +27,8 @@ class ReviewController extends Controller
     public function edit($id)
     {
         $review = Review::findOrFail($id);
+        Gate::authorize('update', $review);
+        
         return view('reviews.edit',compact('review'));
     }
 
@@ -36,11 +39,9 @@ class ReviewController extends Controller
     {
         $review = Review::findOrFail($id);
 
-        if ($review->user_id !== auth()->id()) {
-            abort(403);
-        }
+        Gate::authorize('update', $review);
 
-        $id = $review->book->id;
+        $id = $review->book_id;
 
         $validated = $request->validated();
         $review->update($validated);
@@ -55,11 +56,9 @@ class ReviewController extends Controller
     {
         $review = Review::findOrFail($id);
 
-        if ($review->user_id !== auth()->id()) {
-            abort(403);
-        }
+        Gate::authorize('delete', $review);
 
-        $id = $review->book->id ;
+        $id = $review->book_id ;
 
         $review->delete();
         return redirect()->route('books.show',$id)->with('success', 'レビューを削除しました。');

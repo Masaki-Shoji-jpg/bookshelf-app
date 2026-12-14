@@ -21,18 +21,15 @@ use App\Http\Controllers\ReadingPlanController;
 */
 
 Route::middleware(['auth'])->group(function () {
+    Route::get('/books/export', [BookController::class, 'export'])->name('books.export');
     Route::get('/books/isbn/{isbn}', [BookController::class, 'isbn'])->name('books.isbn');
     Route::resource('books', BookController::class)->except(['index', 'show']);
-    Route::get('/reports', [ReportController::class, 'report'])->name('reports.index');
 
-Route::resource('genres', GenreController::class);
+    Route::resource('genres', GenreController::class);
 
-Route::post('/books/{book}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
-Route::get('/reviews/{review}/edit', [ReviewController::class, 'edit'])->name('reviews.edit');
-Route::put('/reviews/{review}', [ReviewController::class, 'update'])->name('reviews.update');
-Route::delete('/reviews/{review}', [ReviewController::class, 'destroy'])->name('reviews.destroy');
-
-Route::post('/reviews/{review}/like', [ReviewController::class, 'toggle'])->name('reviews.like');
+    Route::post('/books/{book}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
+    Route::resource('reviews', ReviewController::class)->only(['edit', 'update', 'destroy']);
+    Route::post('/reviews/{review}/like', [ReviewController::class, 'toggle'])->name('reviews.like');
 
 Route::get('/fovorites', [FavoriteController::class, 'index'])->name('favorites.index');
 Route::post('/books/{book}/favorite', [FavoriteController::class, 'toggle'])->name('favorites.toggle');
@@ -42,6 +39,7 @@ Route::post('/reading-plans/{plan}/complete', [ReadingPlanController::class,'com
 
 Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
 Route::post('/notifications/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');
+Route::get('/reports', [ReportController::class, 'report'])->name('reports.index');
 });
 Route::resource('books', BookController::class)->only(['index', 'show']);
 Route::get('/ranking', [BookController::class, 'ranking'])->name('ranking.index');

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use App\Enums\ReadingPlanStatus;
 use Illuminate\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -43,60 +44,73 @@ class ReadingPlanController extends Controller
     }
 
     /**
-     * Store a newly created resource in storage.
+     * 入力された読書計画を新規登録し、一覧画面へリダイレクトする
+     *
+     * @param  ReadingPlanRequest  $request バリデーション済みの読書計画登録リクエスト
+     * @return RedirectResponse 登録完了メッセージ付きの読書計画一覧画面へのリダイレクトレスポンス
      */
     public function store(ReadingPlanRequest $request): RedirectResponse
-{
-    $validated = $request->validated();
-    $validated['user_id'] = Auth::id();
-    $validated['status']  = ReadingPlanStatus::InProgress;
+    {
+        $validated = $request->validated();
+        $validated['user_id'] = Auth::id();
+        $validated['status']  = ReadingPlanStatus::InProgress;
 
-    ReadingPlan::create($validated);
+        ReadingPlan::create($validated);
 
-    return redirect()
-        ->route('reading-plans.index')
-        ->with('success', '読書計画を作成しました。');
-}
-
+        return redirect()->route('reading-plans.index')
+            ->with('success', '読書計画を作成しました。');
+    }
     /**
-     * Display the specified resource.
+     * 指定された読書計画の編集画面を表示する
+     *
+     * @param  int $id 読書計画ID
+     * @return View 読書計画と書籍情報を含む編集ビュー
      */
-
-
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(string $id)
+    public function edit(string $id): View
     {
         $readingPlan =ReadingPlan::with('book')->findOrFail($id);
+        Gate::authorize('update', $readingPlan);
+
         return view('reading-plans.edit',compact('readingPlan'));
     }
 
     /**
-     * Update the specified resource in storage.
+     * 指定された読書計画を更新し、一覧画面へリダイレクトする
+     *
+     * @param  ReadingPlanRequest $request  バリデーション済みの読書計画更新リクエスト
+     * @param  ReadingPlan $readingPlan 更新対象の読書計画モデル
+     * @return RedirectResponse 更新完了メッセージ付きの読書計画一覧画面へのリダイレクトレスポンス
      */
     public function update(ReadingPlanRequest $request,ReadingPlan $readingPlan): RedirectResponse
     {
+        Gate::authorize('update', $readingPlan);
+
         $readingPlan->update($request->validated());
 
-        return redirect()
-            ->route('reading-plans.index')
+        return redirect()->route('reading-plans.index')
             ->with('success', '読書計画を更新しました。');
     }
 
     /**
-     * Remove the specified resource from storage.
+     * 読書計画を削除し、一覧画面へリダイレクトする
+     *
+     * @param  ReadingPlan $readingPlan 読書計画モデル
+     * @return RedirectResponse 削除完了メッセージ付きの読書計画一覧画面へのリダイレクトレスポンス
      */
-    public function destroy(ReadingPlan $readingPlan)
+    public function destroy(ReadingPlan $readingPlan): RedirectResponse
     {
+        Gate::authorize('update', $readingPlan);
+
         $readingPlan->delete();
 
         return redirect()->route('reading-plans.index')
             ->with('success', '読書計画を削除しました。');
     }
 
-    public function complete(ReadingPlan $plan)
+    public function complete(ReadingPlan $plan): RedirectResponse
     {
+        Gate::authorize('update', $plan);
+        
         $plan->update([
             'status' => ReadingPlanStatus::Completed,
             'completed_at' => now(),
