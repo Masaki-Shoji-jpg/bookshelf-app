@@ -22,7 +22,7 @@ class ReportController extends Controller
         $reviewedBookIds = $reviews->pluck('book_id');
         $completedPlanBookIds = ReadingPlan::where('user_id', $user->id)
             ->where('status', 'completed')->pluck('book_id');
-        $booksRead = $reviewedBookIds->merge($completedPlanBookIds)->unique()->count();
+        $booksRead = $reviewedBookIds->unique()->count();
 
         $averageRating = $totalReviews > 0 ? $reviews->avg('rating') : 0;
 
@@ -67,9 +67,9 @@ class ReportController extends Controller
         $genreRatings = collect($genreStats)
             ->map(function ($item) {
                 return [
-                    'id'             => $item['id'],
-                    'name'           => $item['name'],
-                    'count'          => $item['count'],
+                    'id' => $item['id'],
+                    'name' => $item['name'],
+                    'count' => $item['count'],
                     'average_rating' => $item['total'] / $item['count'],
                 ];
             })

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Gate;
 use App\Http\Requests\BookRequest;
@@ -170,7 +171,7 @@ class BookController extends Controller
      * @param  BookRequest $request  バリデーション済みの書籍登録リクエスト
      * @return RedirectResponse 登録完了メッセージ付きの書籍一覧画面へのリダイレクトレスポンス
      */
-    public function store(BookRequest $request)
+    public function store(BookRequest $request): RedirectResponse
     {
         $validated = $request->validated();
         $validated['user_id'] = auth()->id();
@@ -197,10 +198,10 @@ class BookController extends Controller
     /**
      * 指定された書籍の編集画面を表示する
      *
-     * @param  $id 書籍ID
-     * @return View
+     * @param $id 書籍ID
+     * @return View 書籍情報とジャンル一覧を含む編集ビュー
      */
-    public function edit($id)
+    public function edit($id): View
     {
         $book = Book::findOrFail($id);
         $genres = Genre::all();;
@@ -208,9 +209,13 @@ class BookController extends Controller
     }
 
     /**
-     * Update the specified resource in storage.
+     * 指定された書籍情報と関連ジャンルを更新し、詳細画面へリダイレクトする
+     *
+     * @param  BookRequest $request バリデーション済みの書籍更新リクエスト
+     * @param  int $id 書籍ID
+     * @return RedirectResponse 更新完了メッセージ付きの書籍詳細画面へのリダイレクトレスポンス
      */
-    public function update(BookRequest $request,$id)
+    public function update(BookRequest $request,$id): RedirectResponse
     {
         $book = Book::findOrFail($id);
 
@@ -228,9 +233,12 @@ class BookController extends Controller
     }
 
     /**
-     * Remove the specified resource from storage.
+     * 指定された書籍情報を削除し、一覧画面へリダイレクトする
+     *
+     * @param  int  $id 書籍ID
+     * @return RedirectResponse 削除完了メッセージ付きの書籍一覧画面へのリダイレクトレスポンス
      */
-    public function destroy($id)
+    public function destroy($id): RedirectResponse
     {
         $book = Book::findOrFail($id);
 
@@ -241,12 +249,16 @@ class BookController extends Controller
         return redirect()->route('books.index')->with('success', '書籍情報を削除しました。');
     }
 
-    public function ranking(){
+    /**
+     * レビュー平均評価が高い順に書籍を取得し、ランキング画面を表示する
+     *
+     * @return View ランキング順の書籍一覧を含むランキングビュー
+     */
+    public function ranking(): View
+    {
         $rankedBooks = Book::withAvg('reviews', 'rating')->withCount('reviews')
                 ->orderByDesc('reviews_avg_rating')->paginate(10);
 
         return view('ranking.index',compact('rankedBooks'));
     }
-
-
 }
